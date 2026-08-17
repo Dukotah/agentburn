@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AgentBurn — AI agent loop cost burn-curve simulator</title>
+    <meta
+      name="description"
+      content="Drag sliders for prompt size, tool output, and loop iterations and watch your AI agent's cost grow quadratically. See when a long-running agent becomes a $500 overnight bill, before it happens."
+    />
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">🔥</span>
+          <div>
+            <h1 class="brand-name">AgentBurn</h1>
+            <p class="brand-tag">AI agent loop cost burn-curve simulator</p>
+          </div>
+        </div>
+        <a
+          class="gh-link"
+          href="https://github.com/Dukotah/agentburn"
+          rel="noopener"
+          >View on GitHub</a
+        >
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <p class="lede">
+        An agent loop re-sends its <strong>entire growing context</strong> every
+        step. Cost per step rises linearly, so cumulative cost grows
+        <strong>quadratically</strong>. Drag the sliders and watch exactly when a
+        long-running agent turns into a surprise bill.
+      </p>
+
+      <section class="examples" aria-label="Built-in examples">
+        <span class="examples-label">Load an example:</span>
+        <div id="example-buttons" class="example-buttons"></div>
+      </section>
+
+      <div class="layout">
+        <form id="controls" class="controls card" aria-label="Simulation inputs">
+          <div class="field">
+            <label for="f-model">Model</label>
+            <select id="f-model" name="model"></select>
+            <p class="rate-note" id="model-rate"></p>
+          </div>
+
+          <div class="field">
+            <label for="f-initial"
+              >Initial context (system + task)
+              <output id="o-initial" for="f-initial"></output
+            ></label>
+            <input
+              type="range"
+              id="f-initial"
+              min="0"
+              max="200000"
+              step="500"
+              value="8000"
+            />
+            <p class="hint">Stable prefix sent on every step.</p>
+          </div>
+
+          <div class="field">
+            <label for="f-output"
+              >Output tokens / step
+              <output id="o-output" for="f-output"></output
+            ></label>
+            <input
+              type="range"
+              id="f-output"
+              min="0"
+              max="16000"
+              step="50"
+              value="600"
+            />
+            <p class="hint">Model's reply each iteration.</p>
+          </div>
+
+          <div class="field">
+            <label for="f-tool"
+              >Tool-result tokens / step
+              <output id="o-tool" for="f-tool"></output
+            ></label>
+            <input
+              type="range"
+              id="f-tool"
+              min="0"
+              max="32000"
+              step="100"
+              value="2500"
+            />
+            <p class="hint">Appended to context, billed forever after.</p>
+          </div>
+
+          <div class="field">
+            <label for="f-iter"
+              >Iterations <output id="o-iter" for="f-iter"></output
+            ></label>
+            <input
+              type="range"
+              id="f-iter"
+              min="0"
+              max="200"
+              step="1"
+              value="50"
+            />
+            <p class="hint">Loop steps (0–200).</p>
+          </div>
+
+          <div class="field">
+            <label for="f-runs"
+              >Runs per day <output id="o-runs" for="f-runs"></output
+            ></label>
+            <input
+              type="range"
+              id="f-runs"
+              min="0"
+              max="1000"
+              step="1"
+              value="20"
+            />
+            <p class="hint">For the daily / monthly projection.</p>
+          </div>
+
+          <div class="field field-check">
+            <label class="check">
+              <input type="checkbox" id="f-cache" />
+              <span>Prompt caching on stable prefix</span>
+            </label>
+            <p class="hint" id="cache-hint">
+              Bills the initial context at the cache-read rate after step 1.
+            </p>
+          </div>
+        </form>
+
+        <div class="results">
+          <div class="summary-grid" id="summary-grid" aria-live="polite">
+            <!-- stat cards injected -->
+          </div>
+
+          <section class="card chart-card" aria-label="Burn curve">
+            <div class="chart-head">
+              <h2>Cumulative cost</h2>
+              <p class="chart-sub" id="chart-sub"></p>
+            </div>
+            <div id="chart" class="chart-holder"></div>
+          </section>
+
+          <section class="card share-card">
+            <h2>Shareable summary</h2>
+            <p class="share-line" id="share-line" tabindex="0"></p>
+            <div class="share-actions">
+              <button type="button" id="copy-summary" class="btn">
+                Copy summary
+              </button>
+              <button type="button" id="copy-link" class="btn btn-ghost">
+                Copy link to this scenario
+              </button>
+            </div>
+          </section>
+
+          <section class="card table-card">
+            <h2>Per-step breakdown</h2>
+            <div class="table-scroll">
+              <table id="step-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Step</th>
+                    <th scope="col">Context in</th>
+                    <th scope="col">Output</th>
+                    <th scope="col">Step cost</th>
+                    <th scope="col">Cumulative</th>
+                  </tr>
+                </thead>
+                <tbody id="step-body"></tbody>
+              </table>
+            </div>
+            <p class="table-note" id="table-note"></p>
+          </section>
+        </div>
+      </div>
+
+      <section class="card explain-card">
+        <h2>How the math works</h2>
+        <p>
+          Each step bills the <em>whole</em> accumulated context as input:
+          <code>contextIn(step) = initial + (step − 1) × (output + tool)</code>.
+          Step 1 bills only the initial context; every later step also pays for
+          all prior output and tool tokens. That linear-per-step growth makes the
+          running total quadratic — the curve above bends upward the longer the
+          loop runs.
+        </p>
+        <p>
+          With <strong>prompt caching</strong> on, the stable prefix (your
+          initial context) is written to cache once, then read at a fraction of
+          the input rate on later steps. The growing tail of tool results still
+          bills at the full rate every step, so caching flattens the curve but
+          does not remove the quadratic term.
+        </p>
+        <p class="disclaimer">
+          Pricing last verified <strong id="verified-date">—</strong>. This is a
+          what-if simulator, not an invoice. Batch discounts, long-context
+          surcharges, cache storage-per-hour fees, and thinking-token billing are
+          not modeled. Confirm live rates with your provider before budgeting.
+          Sources:
+          <a href="data/SOURCES.md" rel="noopener">data/SOURCES.md</a>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          MIT · Built in the open · Part of the
+          <a href="https://github.com/Dukotah" rel="noopener">Dukotah toolkit</a>
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

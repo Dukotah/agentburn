@@ -1,0 +1,25 @@
+{
+  "name": "agentburn",
+  "version": "1.0.0",
+  "description": "AI agent loop cost burn-curve simulator — watch your agent's cost grow quadratically before it becomes a surprise bill.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Dukotah",
+  "homepage": "https://dukotah.github.io/agentburn/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Dukotah/agentburn.git"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "llm",
+    "ai-agent",
+    "cost",
+    "tokens",
+    "pricing",
+    "simulator",
+    "prompt-caching"
+  ]
+}
