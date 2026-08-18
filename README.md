@@ -29,7 +29,7 @@ AgentBurn makes that curve visible: set your numbers, watch the burn curve bend 
 - **Per-step breakdown table** — context in, output, step cost, running total.
 - **17 models** across Anthropic, OpenAI, Google, DeepSeek, and Groq, with a prominently displayed last-verified date.
 - **Shareable scenarios** — the full input state lives in the URL hash; copy the link or the summary line.
-- **4 built-in examples**, including the runaway-overnight loop and the same loop with caching on.
+- **4 built-in examples**, including the $500 runaway-overnight loop and a big-system-prompt loop where prompt caching cuts the bill by more than half.
 
 ## How the math works
 

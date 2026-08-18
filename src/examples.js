@@ -33,16 +33,16 @@ export const EXAMPLES = [
   },
   {
     id: "caching-saves",
-    label: "Same loop, caching ON",
+    label: "Big system prompt, caching ON",
     blurb:
-      "The exact runaway loop above, but with prompt caching on the stable prefix. Watch the total drop.",
+      "A large stable prefix (big system prompt + loaded docs) with modest per-step growth — exactly where prompt caching earns its keep. Toggle caching off to see the difference.",
     modelId: "claude-opus-5",
     caching: true,
     input: {
-      initialContext: 12000,
-      outputPerStep: 900,
-      toolPerStep: 4000,
-      iterations: 200,
+      initialContext: 120000,
+      outputPerStep: 700,
+      toolPerStep: 800,
+      iterations: 60,
       runsPerDay: 1,
     },
   },

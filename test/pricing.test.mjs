@@ -93,12 +93,19 @@ test("built-in examples reference real models and valid ranges", () => {
   }
 });
 
-test("the caching example is actually cheaper than its no-cache twin", () => {
+test("the caching example is meaningfully cheaper than the same loop without caching", () => {
   const cachingEx = EXAMPLES.find((e) => e.id === "caching-saves");
-  const runawayEx = EXAMPLES.find((e) => e.id === "runaway-overnight");
-  assert.ok(cachingEx && runawayEx);
+  assert.ok(cachingEx);
+  assert.equal(cachingEx.caching, true);
   const model = pricing.models.find((m) => m.id === cachingEx.modelId);
+  // Compare the SAME loop with caching on vs off — an apples-to-apples twin.
   const cached = simulate({ ...cachingEx.input, caching: true }, model);
-  const uncached = simulate({ ...runawayEx.input, caching: false }, model);
-  assert.ok(cached.totalCost < uncached.totalCost);
+  const uncached = simulate({ ...cachingEx.input, caching: false }, model);
+  assert.ok(cached.totalCost < uncached.totalCost, "caching must be cheaper");
+  // The caching demo should visibly land: at least a 20% reduction, not a rounding-error 2%.
+  const drop = 1 - cached.totalCost / uncached.totalCost;
+  assert.ok(
+    drop >= 0.2,
+    `caching example should show a substantial drop (got ${(drop * 100).toFixed(1)}%)`
+  );
 });
